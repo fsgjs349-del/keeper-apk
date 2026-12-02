@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Keeper</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
+        body {
+            background-color: #111316;
+            color: #ffffff;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* Экраны */
+        .screen { display: none; flex-direction: column; height: 100%; padding: 20px; padding-bottom: 90px; overflow-y: auto; }
+        .screen.active { display: flex; }
+
+        /* Верхняя панель */
+        .top-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; margin-top: 10px; }
+        .scan-icon { color: #8b949e; font-size: 24px; cursor: pointer; }
+        .wallet-selector { background: #ff4d5a; color: white; padding: 8px 18px; border-radius: 20px; font-weight: 600; display: flex; align-items: center; gap: 6px; font-size: 15px; }
+        .top-icons { display: flex; gap: 18px; color: #8b949e; font-size: 22px; }
+
+        /* Баланс */
+        .balance-container { text-align: center; margin-bottom: 30px; }
+        .balance-amount { font-size: 52px; font-weight: 700; margin-bottom: 8px; letter-spacing: -1px; }
+        .balance-amount span { font-size: 30px; color: #8b949e; font-weight: 600; margin-left: 5px;}
+        .wallet-address { color: #8b949e; font-size: 15px; display: flex; align-items: center; justify-content: center; gap: 8px; }
+        .w5-badge { background: rgba(46, 160, 67, 0.15); color: #2ea043; padding: 3px 8px; border-radius: 6px; font-size: 11px; font-weight: 700; }
+
+        /* Кнопки действий */
+        .action-buttons { display: flex; justify-content: space-between; margin-bottom: 40px; padding: 0 5px; }
+        .action-item { display: flex; flex-direction: column; align-items: center; gap: 10px; cursor: pointer; width: 22%; }
+        .action-icon { width: 54px; height: 54px; background: #1c1f24; border-radius: 50%; display: flex; justify-content: center; align-items: center; font-size: 22px; color: #ffffff; transition: 0.1s; }
+        .action-icon:active { background: #2a2e35; transform: scale(0.95); }
+        .action-label { font-size: 12px; color: #8b949e; text-align: center; }
+
+        /* Секции */
+        .section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; padding: 0 5px; }
+        .section-title { font-size: 18px; font-weight: 600; display: flex; align-items: center; gap: 5px;}
+        .section-right { font-size: 14px; color: #8b949e; display: flex; align-items: center; gap: 5px;}
+
+        /* Карточки монет */
+        .coin-card { background: #1c1f24; border-radius: 20px; padding: 16px; display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+        .coin-left { display: flex; align-items: center; gap: 15px; }
+        .coin-icon { width: 44px; height: 44px; border-radius: 50%; display: flex; justify-content: center; align-items: center; font-weight: bold; font-size: 20px; position: relative; overflow: hidden; }
+        .coin-icon.ton { background: #0098ea; color: white; }
+        .coin-icon.usdt { background: #26a17b; color: white; }
+        .coin-icon.usde { background: #111; border: 1px solid #333; color: white; font-size: 14px;}
+        .coin-icon.gram { background: #2f81f7; color: white; }
+        .t-badge { position: absolute; bottom: -2px; right: -2px; background: #0098ea; border-radius: 50%; width: 16px; height: 16px; display: flex; justify-content: center; align-items: center; font-size: 10px; border: 2px solid #1c1f24; }
+        .coin-info h4 { font-size: 16px; font-weight: 600; margin-bottom: 4px; display: flex; align-items: center; gap: 5px;}
+        .coin-info p { font-size: 13px; color: #8b949e; display: flex; align-items: center; gap: 5px;}
+        .up { color: #2ea043; background: rgba(46, 160, 67, 0.15); padding: 2px 6px; border-radius: 4px; font-size: 11px; font-weight: 600;}
+        .down { color: #f85149; font-size: 12px;}
+        .coin-right { text-align: right; }
+        .coin-right h4 { font-size: 16px; font-weight: 600; margin-bottom: 4px; }
+        .coin-right p { font-size: 13px; color: #8b949e; }
+
+        /* Нижнее меню */
+        .bottom-nav { position: absolute; bottom: 0; left: 0; width: 100%; background: #111316; border-top: 1px solid #1c1f24; display: flex; justify-content: space-around; padding: 12px 0 25px 0; z-index: 10; }
+        .nav-item { display: flex; flex-direction: column; align-items: center; gap: 6px; color: #8b949e; cursor: pointer; font-size: 12px; font-weight: 500;}
+        .nav-item.active { color: #2f81f7; }
+        .nav-icon { font-size: 24px; }
+
+        /* Экран настроек */
+        .settings-list { display: flex; flex-direction: column; gap: 20px; }
+        .settings-card { background: #1c1f24; border-radius: 20px; overflow: hidden; display: flex; flex-direction: column; }
+        .settings-item { padding: 18px 20px; display: flex; justify-content: space-between; align-items: center; font-size: 16px; cursor: pointer; border-bottom: 1px solid #2a2e35; font-weight: 500;}
+        .settings-item:last-child { border-bottom: none; }
+        .settings-item .left { display: flex; align-items: center; gap: 15px; }
+        .settings-item .right { color: #8b949e; font-size: 14px; display: flex; align-items: center; gap: 10px;}
+        .icon-circle { width: 32px; height: 32px; border-radius: 50%; display: flex; justify-content: center; align-items: center; font-size: 16px; }
+        .icon-red { background: #ff4d5a; color: white; }
+        .icon-blue { background: #2f81f7; color: white; }
+        .icon-gray { background: #2a2e35; color: #8b949e; }
+
+        /* Кнопка larpKeeper */
+        .larp-btn-container { padding: 20px 0; }
+        .larp-btn { background: #f85149; color: white; font-weight: 700; justify-content: center; border: none; width: 100%; padding: 18px; border-radius: 16px; font-size: 16px; cursor: pointer; box-shadow: 0 4px 15px rgba(248, 81, 73, 0.3); transition: 0.1s; }
+        .larp-btn:active { transform: scale(0.98); }
+
+        /* Модальное окно */
+        .modal-overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); display: none; justify-content: center; align-items: center; z-index: 100; backdrop-filter: blur(5px); }
+        .modal-overlay.active { display: flex; }
+        .modal-content { background: #1c1f24; padding: 30px 25px; border-radius: 24px; width: 90%; max-width: 350px; text-align: center; box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
+        .modal-title { font-size: 22px; font-weight: 700; margin-bottom: 10px; color: #f85149; }
+        .modal-desc { font-size: 14px; color: #8b949e; margin-bottom: 20px; }
+        .modal-input { width: 100%; background: #111316; border: 1px solid #333; color: white; padding: 18px; border-radius: 14px; font-size: 20px; margin-bottom: 20px; text-align: center; outline: none; font-weight: bold; }
+        .modal-btn { background: #2f81f7; color: white; border: none; padding: 18px; width: 100%; border-radius: 14px; font-size: 16px; font-weight: 600; cursor: pointer; margin-bottom: 10px; }
+        .modal-btn.cancel { background: transparent; color: #f85149; margin-bottom: 0;}
+        
+        .back-btn { background: #1c1f24; border-radius: 50%; width: 40px; height: 40px; display: flex; justify-content: center; align-items: center; color: white; font-size: 20px; cursor: pointer; margin-right: 15px;}
+        .settings-header { display: flex; align-items: center; margin-bottom: 30px; margin-top: 10px;}
+        .settings-title { font-size: 20px; font-weight: 700; }
+    </style>
+</head>
+<body>
+
+    <!-- ГЛАВНЫЙ ЭКРАН (КОШЕЛЕК) -->
+    <div class="screen active" id="walletScreen">
+        <div class="top-bar">
+            <div class="scan-icon">⊞</div>
+            <div class="wallet-selector"><span style="font-size:16px;">🔍</span> Sphulka <span style="font-size:12px; margin-left:5px;">⌄</span></div>
+            <div class="top-icons"><span>⏱</span><span onclick="openSettings()">⚙</span></div>
+        </div>
+
+        <div class="balance-container">
+            <div class="balance-amount" id="balanceDisplay">0,000389 <span>$</span></div>
+            <div class="wallet-address">UQC5...4oEi <span class="w5-badge">W5</span></div>
+        </div>
+
+        <div class="action-buttons">
+            <div class="action-item"><div class="action-icon">↑</div><div class="action-label">Отправить</div></div>
+            <div class="action-item"><div class="action-icon">↓</div><div class="action-label">Пополнить</div></div>
+            <div class="action-item"><div class="action-icon">⇅</div><div class="action-label">Обменять</div></div>
+            <div class="action-item"><div class="action-icon">↑↑</div><div class="action-label">Застейкать</div></div>
+        </div>
+
+        <div class="section-header">
+            <div class="section-title">Крипта <span style="font-size:14px; color:#8b949e;">›</span></div>
+            <div class="section-right">Управление ⚙</div>
+        </div>
+        
+        <div class="coin-card">
+            <div class="coin-left">
+                <div class="coin-icon gram">💎</div>
+                <div class="coin-info">
+                    <h4>GRAM</h4>
+                    <p><span class="up">12,71% APY</span></p>
+                </div>
+            </div>
+            <div class="coin-right">
+                <h4>0,000411</h4>
+                <p>0,000389 $</p>
+            </div>
+        </div>
+
+        <div class="coin-card">
+            <div class="coin-left">
+                <div class="coin-icon usdt">₮<div class="t-badge">T</div></div>
+                <div class="coin-info">
+                    <h4>USDT</h4>
+                    <p>1,000 $ <span class="down">-0,01%</span></p>
+                </div>
+            </div>
+            <div class="coin-right">
+                <h4>0</h4>
+                <p>0 $</p>
+            </div>
+        </div>
+
+        <div class="coin-card">
+            <div class="coin-left">
+                <div class="coin-icon usde">$</div>
+                <div class="coin-info">
+                    <h4>USDe</h4>
+                    <p>0,999 $ <span class="down">-0,08%</span></p>
+                </div>
+            </div>
+            <div class="coin-right">
+                <button style="background:#2a2e35; color:white; border:none; padding:10px 20px; border-radius:12px; font-weight:600; font-size:14px;">Открыть</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ЭКРАН НАСТРОЕК -->
+    <div class="screen" id="settingsScreen">
+        <div class="settings-header">
+            <div class="back-btn" onclick="closeSettings()">‹</div>
+            <div class="settings-title">Настройки</div>
+        </div>
+
+        <div class="settings-list">
+            <div class="settings-card">
+                <div class="settings-item">
+                    <div class="left">
+                        <div class="icon-circle icon-red">🔍</div>
+                        <div>Sphulka <span class="w5-badge" style="margin-left:5px;">W5</span><br><span style="font-size:12px; color:#8b949e; font-weight:normal;">Кастомизировать</span></div>
+                    </div>
+                    <div class="right">›</div>
+                </div>
+                <div class="settings-item">
+                    <div class="left"><div class="icon-circle icon-blue">🔑</div> Секретная фраза <span style="color:#f85149; font-size:20px; margin-left:5px;">•</span></div>
+                    <div class="right">›</div>
+                </div>
+                <div class="settings-item">
+                    <div class="left"><div class="icon-circle icon-blue">🔒</div> Безопасность</div>
+                    <div class="right">›</div>
+                </div>
+            </div>
+
+            <div class="settings-card">
+                <div class="settings-item">
+                    <div class="left"><div class="icon-circle icon-blue">🔔</div> Уведомления</div>
+                    <div class="right">›</div>
+                </div>
+                <div class="settings-item">
+                    <div class="left"><div class="icon-circle icon-blue">💼</div> Кошелёк v4R2</div>
+                    <div class="right">›</div>
+                </div>
+                <div class="settings-item">
+                    <div class="left"><div class="icon-circle icon-blue">💵</div> Валюта</div>
+                    <div class="right">USD ›</div>
+                </div>
+                <div class="settings-item">
+                    <div class="left"><div class="icon-circle icon-blue">🌐</div> Поиск</div>
+                    <div class="right" style="color:#2f81f7;">DuckDuckGo</div>
+                </div>
+                <div class="settings-item">
+                    <div class="left"><div class="icon-circle icon-blue">🧩</div> Подключённые приложения</div>
+                    <div class="right">›</div>
+                </div>
+                <div class="settings-item">
+                    <div class="left"><div class="icon-circle icon-blue">🌍</div> Язык</div>
+                    <div class="right" style="color:#2f81f7;">Системная</div>
+                </div>
+                <div class="settings-item">
+                    <div class="left"><div class="icon-circle icon-blue">🔋</div> Батарейка</div>
+                    <div class="right">›</div>
+                </div>
+                <div class="settings-item">
+                    <div class="left"><div class="icon-circle icon-blue">📱</div> Виджет</div>
+                    <div class="right">›</div>
+                </div>
+                <div class="settings-item">
+                    <div class="left"><div class="icon-circle icon-blue">🌗</div> Оформление</div>
+                    <div class="right">›</div>
+                </div>
+            </div>
+
+            <!-- СЕКРЕТНАЯ КНОПКА -->
+            <div class="larp-btn-container">
+                <button class="larp-btn" onclick="openLarpModal()">larpKeeper</button>
+            </div>
+            
+            <div class="settings-card">
+                <div class="settings-item">
+                    <div class="left"><div class="icon-circle icon-gray">❓</div> FAQ</div>
+                    <div class="right">›</div>
+                </div>
+                <div class="settings-item">
+                    <div class="left"><div class="icon-circle icon-gray">💬</div> Поддержка</div>
+                    <div class="right">›</div>
+                </div>
+                <div class="settings-item">
+                    <div class="left"><div class="icon-circle icon-blue">📢</div> Новости Keeper</div>
+                    <div class="right">›</div>
+                </div>
+            </div>
+            
+            <button style="background:#1c1f24; color:#f85149; border:none; padding:18px; border-radius:16px; font-size:16px; font-weight:600; margin-bottom: 20px; cursor:pointer;">Выйти Sphulka</button>
+        </div>
+    </div>
+
+    <!-- МОДАЛЬНОЕ ОКНО (ВВОД БАЛАНСА) -->
+    <div class="modal-overlay" id="larpModal">
+        <div class="modal-content">
+            <div class="modal-title">larpKeeper</div>
+            <div class="modal-desc">Введи фейковый баланс в долларах, чтобы показать его на главном экране:</div>
+            <input type="number" class="modal-input" id="fakeBalanceInput" placeholder="1">
+            <button class="modal-btn" onclick="applyFakeBalance()">Применить</button>
+            <button class="modal-btn cancel" onclick="closeLarpModal()">Отмена</button>
+        </div>
+    </div>
+
+    <!-- НИЖНЕЕ МЕНЮ -->
+    <div class="bottom-nav">
+        <div class="nav-item active"><div class="nav-icon">💼</div>Кошелёк</div>
+        <div class="nav-item"><div class="nav-icon">📈</div>Трейдинг</div>
+        <div class="nav-item"><div class="nav-icon">🧭</div>Браузер</div>
+    </div>
+
+    <script>
+        // Логика переключения экранов
+        function openSettings() {
+            document.getElementById('walletScreen').classList.remove('active');
+            document.getElementById('settingsScreen').classList.add('active');
+        }
+
+        function closeSettings() {
+            document.getElementById('settingsScreen').classList.remove('active');
+            document.getElementById('walletScreen').classList.add('active');
+        }
+
+        // Логика модального окна larpKeeper
+        function openLarpModal() {
+            document.getElementById('larpModal').classList.add('active');
+        }
+
+        function closeLarpModal() {
+            document.getElementById('larpModal').classList.remove('active');
+        }
+
+        // Применение фейкового баланса
+        function applyFakeBalance() {
+            let input = document.getElementById('fakeBalanceInput').value;
+            if (input === "") return;
+            
+            // Форматируем (например, 1 -> 1,00)
+            let formatted = Number(input).toFixed(2).replace('.', ',');
+            
+            // Меняем текст на главном экране
+            document.getElementById('balanceDisplay').innerHTML = `${formatted} <span>$</span>`;
+            
+            // Сохраняем в память телефона, чтобы не сбрасывалось при перезапуске
+            localStorage.setItem('larpBalance', formatted);
+            
+            // Закрываем окно и возвращаемся на главный экран
+            closeLarpModal();
+            closeSettings();
+        }
+
+        // Загрузка сохраненного баланса при старте
+        window.onload = function() {
+            let savedBalance = localStorage.getItem('larpBalance');
+            if (savedBalance) {
+                document.getElementById('balanceDisplay').innerHTML = `${savedBalance} <span>$</span>`;
+            }
+        }
+    </script>
+</body>
+</html>
